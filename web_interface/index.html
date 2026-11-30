@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESP32 Wi-Fi Solar Tracker Monitoring Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-header">
+        <div class="title-wrap">
+          <h1>ESP32 WI-FI MONITORING DASHBOARD</h1>
+          <p>SPA Solar Tracker + Inverse Kinematics + Data Analysis</p>
+        </div>
+        <div class="theme-switch-wrapper">
+          <span class="theme-switch-label" id="theme-label-text">Dark</span>
+          <label class="theme-switch" title="Toggle Light / Dark Mode">
+            <input type="checkbox" id="theme-toggle" />
+            <span class="slider round">
+              <span class="icon sun">☀️</span>
+              <span class="icon moon">🌙</span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="connection-panel">
+        <div class="field-group ip-group">
+          <label for="esp32-ip">ESP32 IP</label>
+          <input type="text" id="esp32-ip" placeholder="192.168.1.50" value="192.168.1.50" autocomplete="off" />
+        </div>
+        <button id="btn-connect" class="btn btn-primary">CONNECT</button>
+        <button id="btn-disconnect" class="btn btn-danger">DISCONNECT</button>
+        <button id="btn-toggle" class="btn btn-secondary">PAUSE</button>
+        <button id="btn-reset" class="btn btn-secondary">RESET DATA</button>
+        <button id="btn-download" class="btn btn-secondary">DOWNLOAD CSV</button>
+      </div>
+
+      <div class="status-row">
+        <div class="status-pill" id="status-pill">
+          Status: <span id="status-text">DISCONNECTED</span>
+        </div>
+        <div class="status-note" id="status-note">
+          Expected format: DATA,angleA,angleB,timestamp
+        </div>
+      </div>
+    </header>
+
+    <section class="env-grid">
+      <article class="env-card">
+        <h3>TRACKER LOCATION</h3>
+        <div class="env-inputs-col">
+          <div class="grid-2">
+            <div class="field-group">
+              <label>Latitude (°)</label>
+              <input type="number" id="loc-lat" step="0.0001" value="-16.4090" />
+            </div>
+            <div class="field-group">
+              <label>Longitude (°)</label>
+              <input type="number" id="loc-lon" step="0.0001" value="-71.5375" />
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Elevation (m)</label>
+            <input type="number" id="loc-alt" step="1" value="2335" />
+          </div>
+        </div>
+      </article>
+
+      <article class="env-card">
+        <h3>MECHANICAL LIMITS (RANGES)</h3>
+        <div class="env-inputs-col">
+          <div class="field-group">
+            <label>Motor X (Tilt) Min/Max</label>
+            <div class="dual-input">
+              <input type="number" id="lim-a-min" value="84" />
+              <input type="number" id="lim-a-max" value="150" />
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Motor Y (Roll) Min/Max</label>
+            <div class="dual-input">
+              <input type="number" id="lim-b-min" value="50" />
+              <input type="number" id="lim-b-max" value="145" />
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="env-card">
+        <h3>STOW POSITION (NIGHTTIME)</h3>
+        <div class="env-inputs-col">
+          <label class="toggle-wrap" style="color: #10b981; font-weight: 600;">
+            <input type="checkbox" id="cb-night-auto" checked />
+            <span>Calculate optimal stow position (Latitude)</span>
+          </label>
+          <div class="grid-2">
+            <div class="field-group">
+              <label>Motor X (Tilt) Stow (°)</label>
+              <input type="number" id="night-mot-x" step="0.1" value="106.4" disabled />
+            </div>
+            <div class="field-group">
+              <label>Motor Y (Roll) Stow (°)</label>
+              <input type="number" id="night-mot-y" step="0.1" value="90.0" disabled />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field-group">
+              <label>Stow Azimuth (°)</label>
+              <input type="number" id="night-az" step="0.1" value="0.0" disabled readonly
+                style="opacity: 0.65; cursor: not-allowed;" />
+            </div>
+            <div class="field-group">
+              <label>Stow Zenith (°)</label>
+              <input type="number" id="night-zen" step="0.1" value="16.4" disabled readonly
+                style="opacity: 0.65; cursor: not-allowed;" />
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="env-card">
+        <h3>WEATHER & EPHEMERIS (NREL SPA)</h3>
+        <div class="env-data">
+          <p><strong>Environment:</strong> <span id="env-temp">15</span> °C | <span id="env-pres">1010</span> hPa |
+            Zone: <span id="env-gmt" style="color:var(--cyan); font-weight:bold;">GMT-5</span></p>
+          <p><strong>Sunrise:</strong> <span id="env-sunrise">--:--</span> | <strong>Sunset:</strong> <span
+              id="env-sunset">--:--</span> | <strong>Daylight:</strong> <span id="env-duration">--:--</span> hrs</p>
+        </div>
+
+        <div class="time-controls">
+          <label class="toggle-wrap">
+            <input type="checkbox" id="cb-manual-time" />
+            <span>Test Mode (Manual Clock Dials)</span>
+          </label>
+
+          <div id="manual-clock-container" style="display: none;">
+            <div class="clock-ui-wrapper">
+
+              <div class="dial-container">
+                <span class="dial-title">HOURS</span>
+                <div class="analog-dial" id="dial-hour">
+                  <div class="dial-center"></div>
+                  <div class="hand hour-hand" id="hand-hour"></div>
+                  <div class="dial-mark mark-0">0</div>
+                  <div class="dial-mark mark-90">6</div>
+                  <div class="dial-mark mark-180">12</div>
+                  <div class="dial-mark mark-270">18</div>
+                </div>
+                <span class="dial-val" id="val-hour">12 h</span>
+              </div>
+
+              <div class="dial-container">
+                <span class="dial-title">MINUTES</span>
+                <div class="analog-dial" id="dial-min">
+                  <div class="dial-center"></div>
+                  <div class="hand min-hand" id="hand-min"></div>
+                  <div class="dial-mark mark-0">0</div>
+                  <div class="dial-mark mark-90">15</div>
+                  <div class="dial-mark mark-180">30</div>
+                  <div class="dial-mark mark-270">45</div>
+                </div>
+                <span class="dial-val" id="val-min">00 m</span>
+              </div>
+
+              <div class="clock-settings">
+                <input type="date" id="test-date" class="form-input" />
+
+                <div class="sim-speed-control">
+                  <span>Speed: 1s = </span>
+                  <div class="speed-stepper">
+                    <button id="btn-speed-minus" class="stepper-btn" title="Decrease speed">-</button>
+                    <span id="sim-speed-disp" class="stepper-val">8 min</span>
+                    <button id="btn-speed-plus" class="stepper-btn" title="Increase speed">+</button>
+                  </div>
+                </div>
+
+                <label class="toggle-wrap toggle-sim">
+                  <input type="checkbox" id="cb-time-sim" />
+                  <span>ACCELERATED SIMULATION</span>
+                </label>
+                <small>Infinite rotation. Automatically adds or subtracts days.</small>
+              </div>
+            </div>
+          </div>
+          <p class="time-display"><strong>Current simulation:</strong> <span id="env-time">--:--:--</span> - <span
+              id="env-date">--/--/----</span></p>
+        </div>
+      </article>
+    </section>
+
+    <section class="metrics-grid">
+      <article class="metric-card">
+        <span class="metric-label">MOTOR X (TILT) READOUT</span>
+        <strong class="metric-value" id="angleA-value">--</strong>
+      </article>
+
+      <article class="metric-card">
+        <span class="metric-label">MOTOR Y (ROLL) READOUT</span>
+        <strong class="metric-value" id="angleB-value">--</strong>
+      </article>
+
+      <article class="metric-card split-metric">
+        <div class="split-half">
+          <span class="metric-label">COMMANDED TILT</span>
+          <strong class="metric-value" id="env-tilt-val">--</strong>
+        </div>
+        <div class="split-half">
+          <span class="metric-label">COMMANDED ROLL</span>
+          <strong class="metric-value" id="env-roll-val">--</strong>
+        </div>
+      </article>
+
+      <article class="metric-card">
+        <span class="metric-label">SAVED SAMPLES</span>
+        <strong class="metric-value" id="samples-value">0</strong>
+      </article>
+    </section>
+
+    <section class="commands-grid">
+      <article class="command-card">
+        <div class="command-card-header">
+          <h3>CONTROL & ANGULAR SETPOINTS</h3>
+          <div class="mode-toggle-wrapper">
+            <span class="mode-label">Control Sub-Mode:</span>
+            <div class="segmented-control">
+              <button type="button" id="btn-mode-manual" class="segmented-btn active" title="Normal free-input mode">🛠️
+                NORMAL</button>
+              <button type="button" id="btn-mode-calib" class="segmented-btn"
+                title="Locks to actual sensor readout and increments step-by-step">🎯 CALIBRATOR</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="command-inline">
+          <div class="field-group motor-control-group">
+            <div class="label-with-badge">
+              <label for="spA">Target Motor X (°)</label>
+              <span id="badge-spA-lock" class="lock-badge hidden">🔒 Sensor Readout</span>
+            </div>
+            <div class="input-nudge-wrapper">
+              <input type="number" id="spA" step="0.1" min="0" max="360" value="90" />
+              <div class="nudge-buttons">
+                <button type="button" id="btn-spA-up" class="btn-nudge" title="Increment X Angle (Tilt)">▲</button>
+                <button type="button" id="btn-spA-down" class="btn-nudge" title="Decrement X Angle (Tilt)">▼</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-group motor-control-group">
+            <div class="label-with-badge">
+              <label for="spB">Target Motor Y (°)</label>
+              <span id="badge-spB-lock" class="lock-badge hidden">🔒 Sensor Readout</span>
+            </div>
+            <div class="input-nudge-wrapper">
+              <input type="number" id="spB" step="0.1" min="0" max="360" value="90" />
+              <div class="nudge-buttons">
+                <button type="button" id="btn-spB-up" class="btn-nudge" title="Increment Y Angle (Roll)">▲</button>
+                <button type="button" id="btn-spB-down" class="btn-nudge" title="Decrement Y Angle (Roll)">▼</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-group step-group">
+            <label for="calib-step">Step (°)</label>
+            <select id="calib-step" class="form-input step-select">
+              <option value="0.1" selected>0.1° (Fine)</option>
+              <option value="0.5">0.5°</option>
+              <option value="1.0">1.0° (Medium)</option>
+              <option value="5.0">5.0° (Fast)</option>
+            </select>
+          </div>
+
+          <button id="btn-send" class="btn btn-primary">SEND SETPOINT</button>
+          <button id="btn-auto-solar" class="btn btn-warning">AUTO SOLAR TRACKING</button>
+          <button id="btn-stop" class="btn btn-danger">STOP</button>
+        </div>
+
+        <div class="solar-readouts">
+          <div class="readout-box bg-theory">
+            <span>Theoretical Sun (Azimuth)</span>
+            <strong id="calc-az-sol">0.00°</strong>
+            <small id="calc-az-sol-nrel" style="font-size: 0.8em; opacity: 0.8; margin-top: 4px; display: block;">NREL:
+              0.00°</small>
+          </div>
+          <div class="readout-box bg-theory">
+            <span>Theoretical Sun (Zenith)</span>
+            <strong id="calc-zen-sol">0.00°</strong>
+          </div>
+          <div class="readout-box bg-incidencia">
+            <span>Physical Incidence Angle</span>
+            <strong id="calc-incidencia">--</strong>
+          </div>
+          <div class="readout-box bg-real">
+            <span>Surface Azimuth (γ)</span>
+            <strong id="calc-azimut">--</strong>
+            <small id="calc-azimut-nrel" style="font-size: 0.8em; opacity: 0.8; margin-top: 4px; display: block;">NREL:
+              --</small>
+          </div>
+          <div class="readout-box bg-real">
+            <span>Surface Tilt / Zenith (β)</span>
+            <strong id="calc-zenit">--</strong>
+          </div>
+        </div>
+        <small id="mode-status">Current mode: MANUAL. (CSV records ONLY when connected and actively sending
+          commands)</small>
+      </article>
+    </section>
+
+    <main class="charts-grid">
+      <section class="chart-card">
+        <div class="chart-head">
+          <h2>MOTOR X (TILT) - SETPOINT VS REAL</h2>
+          <button class="btn-expand" onclick="openModal('A')">⛶</button>
+        </div>
+        <div class="canvas-wrap"><canvas id="canvasA"></canvas></div>
+      </section>
+
+      <section class="chart-card">
+        <div class="chart-head">
+          <h2>MOTOR Y (ROLL) - SETPOINT VS REAL</h2>
+          <button class="btn-expand" onclick="openModal('B')">⛶</button>
+        </div>
+        <div class="canvas-wrap"><canvas id="canvasB"></canvas></div>
+      </section>
+
+      <section class="chart-card">
+        <div class="chart-head">
+          <h2>SUN AZIMUTH (THEORETICAL) VS TIME</h2>
+          <button class="btn-expand" onclick="openModal('AZ')">⛶</button>
+        </div>
+        <div class="canvas-wrap"><canvas id="canvasAzimut"></canvas></div>
+      </section>
+
+      <section class="chart-card">
+        <div class="chart-head">
+          <h2>SUN ZENITH (THEORETICAL) VS TIME</h2>
+          <button class="btn-expand" onclick="openModal('ZE')">⛶</button>
+        </div>
+        <div class="canvas-wrap"><canvas id="canvasZenit"></canvas></div>
+      </section>
+
+      <section class="chart-card">
+        <div class="chart-head">
+          <h2>PANEL AZIMUTH - SETPOINT VS REAL</h2>
+          <button class="btn-expand" onclick="openModal('PAZ')">⛶</button>
+        </div>
+        <div class="canvas-wrap"><canvas id="canvasPanelAzimut"></canvas></div>
+      </section>
+
+      <section class="chart-card">
+        <div class="chart-head">
+          <h2>PANEL ZENITH - SETPOINT VS REAL</h2>
+          <button class="btn-expand" onclick="openModal('PZE')">⛶</button>
+        </div>
+        <div class="canvas-wrap"><canvas id="canvasPanelZenit"></canvas></div>
+      </section>
+
+      <section class="chart-card" style="grid-column: 1 / -1;">
+        <div class="chart-head">
+          <h2 style="color: var(--pink);">INCIDENCE ANGLE (TRACKING ERROR)</h2>
+          <button class="btn-expand" onclick="openModal('INC')">⛶</button>
+        </div>
+        <div class="canvas-wrap"><canvas id="canvasIncidencia"></canvas></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="chart-modal" class="modal-overlay" style="display:none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modal-title">Full Historical Plot</h2>
+        <button class="btn-close" onclick="closeModal()">CLOSE [X]</button>
+      </div>
+      <div class="modal-body">
+        <canvas id="modal-canvas"></canvas>
+        <div id="chart-tooltip" class="chart-tooltip" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js?v=14"></script>
+</body>
+
+</html>
