@@ -1,20 +1,12 @@
 clc;
 clear;
 close all;
-
-%% =========================================================
-% CONFIGURATION
-% ==========================================================
 scriptFolder = fileparts(mfilename('fullpath'));
-csvFile = fullfile(scriptFolder,'CSV','Solar_Tracker_Data (1) (1).csv');
+csvFile = fullfile(scriptFolder,'CSV','Solar_Tracker_Data_1.csv');
 outputRoot = fullfile(scriptFolder,'Figuras_Paper');
-startTime = 0; % Seconds from the first CSV sample; use 10 to skip startup.
-endTime = duration(14,30,0); % Local time; include samples up to 14:30:00.
+startTime = 0; 
+endTime = duration(14,30,0); 
 exportFigures = true;
-
-%% =========================================================
-% READ CSV AND BUILD ELAPSED TIME
-% ==========================================================
 if ~isfile(csvFile)
     error('CSV file not found: %s',csvFile);
 end
@@ -40,15 +32,15 @@ data = data(keep,:);
 timestamps = timestamps(keep);
 t = t(keep);
 t = t - t(1);
-
-%% =========================================================
-% SIGNALS AND FIGURES
-% ==========================================================
-% Setpoint column, measured column, figure title, output filename.
 responses = {
     'Setpoint_Motor_X_Tilt_deg', 'Real_Motor_X_Tilt_deg', 'X-axis tilt response', 'X_Axis_Response';
     'Setpoint_Motor_Y_Roll_deg', 'Real_Motor_Y_Roll_deg', 'Y-axis roll response', 'Y_Axis_Response'
 };
+currentMotorColumns = {'Setpoint_Motor_X_deg', 'Real_Motor_X_deg'; ...
+    'Setpoint_Motor_Y_deg', 'Real_Motor_Y_deg'};
+if all(ismember(currentMotorColumns(:),data.Properties.VariableNames))
+    responses(:,1:2) = currentMotorColumns;
+end
 requiredSolarColumns = {'Sun_Azimuth_deg','Panel_Azimuth_deg', ...
     'Sun_Zenith_deg','Panel_Zenith_deg','Incidence_Angle_deg','Latitude'};
 columns = [reshape(responses(:,1:2),1,[]), requiredSolarColumns];
@@ -78,8 +70,6 @@ for k = 1:size(responses,1)
         xticks(ax,localTicks);
     end
 end
-
-% Keep the two azimuth curves on the same continuous angular branch.
 azimuthError = mod(data.Panel_Azimuth_deg - data.Sun_Azimuth_deg + 180,360) - 180;
 solarAzimuth = data.Sun_Azimuth_deg;
 validAzimuth = isfinite(solarAzimuth);
@@ -87,7 +77,7 @@ solarAzimuth(~validAzimuth) = NaN;
 solarAzimuth(validAzimuth) = rad2deg(unwrap(deg2rad(solarAzimuth(validAzimuth))));
 panelAzimuth = solarAzimuth + azimuthError;
 azimuthFig = comparisonPlot(timestamps,solarAzimuth,panelAzimuth, ...
-    'Panel azimuth tracking','Local time','Unwrapped centered azimuth (deg)', ...
+    'Panel azimuth tracking','Local time','Unwrapped azimuth from north (deg)', ...
     {'Solar azimuth reference','Panel azimuth'},[0.70 0.38 0.02]);
 
 zenithFig = comparisonPlot(timestamps,data.Sun_Zenith_deg,data.Panel_Zenith_deg, ...
@@ -110,15 +100,10 @@ if exportFigures
     saveOrientationFigure(orientationFig,outputFolder);
     fprintf('\n%d figures exported as PDF and PNG to:\n%s\n',numel(figures)+1,outputFolder);
 end
-
-%% =========================================================
-% PUBLICATION STYLE (MATCHES leer_ejes.m)
-% ==========================================================
 function [fig,ax] = comparisonPlot(t,reference,measured,plotTitle,xLabel,yLabel,labels,color)
     [fig,ax] = publicationAxes(plotTitle);
     hold(ax,'on');
     measuredLine = plot(ax,t,measured,'-','Color',color,'LineWidth',1.15);
-    % Draw the thinner dashed reference last so both curves show when they overlap.
     referenceLine = plot(ax,t,reference,'--k','LineWidth',0.8);
     labelAxis(ax,xLabel,yLabel);
     formatTimeAxis(ax,t);
@@ -145,11 +130,9 @@ function fig = incidencePlot(t,incidence)
     hold(ax,'off');
 end
 
-function xyz = unitDirection(centeredAzimuth,zenith,latitude)
-    % The CSV convention is -azimuth in the south and azimuth - 180 in the north.
-    azimuth = centeredAzimuth + 180;
-    southern = latitude < 0;
-    azimuth(southern) = -centeredAzimuth(southern);
+function xyz = unitDirection(standardAzimuth,zenith,latitude)
+    % CSV already uses the standard north-clockwise convention.
+    azimuth = mod(standardAzimuth,360);
     azimuth(~isfinite(latitude)) = NaN;
     xyz = [sind(zenith).*sind(azimuth), sind(zenith).*cosd(azimuth), cosd(zenith)];
 end
@@ -159,7 +142,6 @@ function fig = orientationPlot(sunDirection,panelNormal)
     pageSize = [212 219]; % Page size of the paper's 14_trajectory_3d.pdf in points.
     fig.Units = 'points';
     fig.Position(3:4) = pageSize;
-    % MATLAB rounds the PDF page up to whole points after converting units.
     printSize = pageSize - 0.01;
     set(fig,'PaperUnits','points','PaperSize',printSize, ...
         'PaperPositionMode','manual','PaperPosition',[0 0 printSize]);

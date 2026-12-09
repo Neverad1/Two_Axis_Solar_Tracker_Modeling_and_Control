@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ESP32 Wi-Fi Solar Tracker Monitoring Dashboard</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=15" />
 </head>
 
 <body>
@@ -68,6 +68,10 @@
             <label>Elevation (m)</label>
             <input type="number" id="loc-alt" step="1" value="2335" />
           </div>
+          <div class="field-group">
+            <label for="experiment-gmt">Experiment GMT (UTC offset)</label>
+            <input type="number" id="experiment-gmt" min="-12" max="14" step="0.25" value="-5" />
+          </div>
         </div>
       </article>
 
@@ -75,14 +79,14 @@
         <h3>MECHANICAL LIMITS (RANGES)</h3>
         <div class="env-inputs-col">
           <div class="field-group">
-            <label>Motor X (Tilt) Min/Max</label>
+            <label>Motor X Min/Max</label>
             <div class="dual-input">
               <input type="number" id="lim-a-min" value="84" />
               <input type="number" id="lim-a-max" value="150" />
             </div>
           </div>
           <div class="field-group">
-            <label>Motor Y (Roll) Min/Max</label>
+            <label>Motor Y Min/Max</label>
             <div class="dual-input">
               <input type="number" id="lim-b-min" value="50" />
               <input type="number" id="lim-b-max" value="145" />
@@ -100,11 +104,11 @@
           </label>
           <div class="grid-2">
             <div class="field-group">
-              <label>Motor X (Tilt) Stow (°)</label>
+              <label>Motor X Stow (°)</label>
               <input type="number" id="night-mot-x" step="0.1" value="106.4" disabled />
             </div>
             <div class="field-group">
-              <label>Motor Y (Roll) Stow (°)</label>
+              <label>Motor Y Stow (°)</label>
               <input type="number" id="night-mot-y" step="0.1" value="90.0" disabled />
             </div>
           </div>
@@ -132,92 +136,10 @@
               id="env-sunset">--:--</span> | <strong>Daylight:</strong> <span id="env-duration">--:--</span> hrs</p>
         </div>
 
-        <div class="time-controls">
-          <label class="toggle-wrap">
-            <input type="checkbox" id="cb-manual-time" />
-            <span>Test Mode (Manual Clock Dials)</span>
-          </label>
-
-          <div id="manual-clock-container" style="display: none;">
-            <div class="clock-ui-wrapper">
-
-              <div class="dial-container">
-                <span class="dial-title">HOURS</span>
-                <div class="analog-dial" id="dial-hour">
-                  <div class="dial-center"></div>
-                  <div class="hand hour-hand" id="hand-hour"></div>
-                  <div class="dial-mark mark-0">0</div>
-                  <div class="dial-mark mark-90">6</div>
-                  <div class="dial-mark mark-180">12</div>
-                  <div class="dial-mark mark-270">18</div>
-                </div>
-                <span class="dial-val" id="val-hour">12 h</span>
-              </div>
-
-              <div class="dial-container">
-                <span class="dial-title">MINUTES</span>
-                <div class="analog-dial" id="dial-min">
-                  <div class="dial-center"></div>
-                  <div class="hand min-hand" id="hand-min"></div>
-                  <div class="dial-mark mark-0">0</div>
-                  <div class="dial-mark mark-90">15</div>
-                  <div class="dial-mark mark-180">30</div>
-                  <div class="dial-mark mark-270">45</div>
-                </div>
-                <span class="dial-val" id="val-min">00 m</span>
-              </div>
-
-              <div class="clock-settings">
-                <input type="date" id="test-date" class="form-input" />
-
-                <div class="sim-speed-control">
-                  <span>Speed: 1s = </span>
-                  <div class="speed-stepper">
-                    <button id="btn-speed-minus" class="stepper-btn" title="Decrease speed">-</button>
-                    <span id="sim-speed-disp" class="stepper-val">8 min</span>
-                    <button id="btn-speed-plus" class="stepper-btn" title="Increase speed">+</button>
-                  </div>
-                </div>
-
-                <label class="toggle-wrap toggle-sim">
-                  <input type="checkbox" id="cb-time-sim" />
-                  <span>ACCELERATED SIMULATION</span>
-                </label>
-                <small>Infinite rotation. Automatically adds or subtracts days.</small>
-              </div>
-            </div>
-          </div>
-          <p class="time-display"><strong>Current simulation:</strong> <span id="env-time">--:--:--</span> - <span
-              id="env-date">--/--/----</span></p>
+        <div class="saved-samples-box">
+          <span class="metric-label">SAVED SAMPLES</span>
+          <strong class="metric-value" id="samples-value">0</strong>
         </div>
-      </article>
-    </section>
-
-    <section class="metrics-grid">
-      <article class="metric-card">
-        <span class="metric-label">MOTOR X (TILT) READOUT</span>
-        <strong class="metric-value" id="angleA-value">--</strong>
-      </article>
-
-      <article class="metric-card">
-        <span class="metric-label">MOTOR Y (ROLL) READOUT</span>
-        <strong class="metric-value" id="angleB-value">--</strong>
-      </article>
-
-      <article class="metric-card split-metric">
-        <div class="split-half">
-          <span class="metric-label">COMMANDED TILT</span>
-          <strong class="metric-value" id="env-tilt-val">--</strong>
-        </div>
-        <div class="split-half">
-          <span class="metric-label">COMMANDED ROLL</span>
-          <strong class="metric-value" id="env-roll-val">--</strong>
-        </div>
-      </article>
-
-      <article class="metric-card">
-        <span class="metric-label">SAVED SAMPLES</span>
-        <strong class="metric-value" id="samples-value">0</strong>
       </article>
     </section>
 
@@ -245,8 +167,8 @@
             <div class="input-nudge-wrapper">
               <input type="number" id="spA" step="0.1" min="0" max="360" value="90" />
               <div class="nudge-buttons">
-                <button type="button" id="btn-spA-up" class="btn-nudge" title="Increment X Angle (Tilt)">▲</button>
-                <button type="button" id="btn-spA-down" class="btn-nudge" title="Decrement X Angle (Tilt)">▼</button>
+                <button type="button" id="btn-spA-up" class="btn-nudge" title="Increment X Angle">▲</button>
+                <button type="button" id="btn-spA-down" class="btn-nudge" title="Decrement X Angle">▼</button>
               </div>
             </div>
           </div>
@@ -259,8 +181,8 @@
             <div class="input-nudge-wrapper">
               <input type="number" id="spB" step="0.1" min="0" max="360" value="90" />
               <div class="nudge-buttons">
-                <button type="button" id="btn-spB-up" class="btn-nudge" title="Increment Y Angle (Roll)">▲</button>
-                <button type="button" id="btn-spB-down" class="btn-nudge" title="Decrement Y Angle (Roll)">▼</button>
+                <button type="button" id="btn-spB-up" class="btn-nudge" title="Increment Y Angle">▲</button>
+                <button type="button" id="btn-spB-down" class="btn-nudge" title="Decrement Y Angle">▼</button>
               </div>
             </div>
           </div>
@@ -278,95 +200,262 @@
           <button id="btn-send" class="btn btn-primary">SEND SETPOINT</button>
           <button id="btn-auto-solar" class="btn btn-warning">AUTO SOLAR TRACKING</button>
           <button id="btn-stop" class="btn btn-danger">STOP</button>
-        </div>
 
-        <div class="solar-readouts">
-          <div class="readout-box bg-theory">
-            <span>Theoretical Sun (Azimuth)</span>
-            <strong id="calc-az-sol">0.00°</strong>
-            <small id="calc-az-sol-nrel" style="font-size: 0.8em; opacity: 0.8; margin-top: 4px; display: block;">NREL:
-              0.00°</small>
+          <div class="field-group commanded-tilt-box">
+            <label>COMMANDED X</label>
+            <div class="input-nudge-wrapper">
+              <div class="commanded-pill" id="env-tilt-val">--</div>
+              <div class="nudge-buttons nudge-spacer" aria-hidden="true">
+                <span class="btn-nudge">▲</span>
+                <span class="btn-nudge">▼</span>
+              </div>
+            </div>
           </div>
-          <div class="readout-box bg-theory">
-            <span>Theoretical Sun (Zenith)</span>
-            <strong id="calc-zen-sol">0.00°</strong>
+          <div class="field-group commanded-roll-box">
+            <label>COMMANDED Y</label>
+            <div class="input-nudge-wrapper">
+              <div class="commanded-pill" id="env-roll-val">--</div>
+              <div class="nudge-buttons nudge-spacer" aria-hidden="true">
+                <span class="btn-nudge">▲</span>
+                <span class="btn-nudge">▼</span>
+              </div>
+            </div>
           </div>
-          <div class="readout-box bg-incidencia">
-            <span>Physical Incidence Angle</span>
-            <strong id="calc-incidencia">--</strong>
-          </div>
-          <div class="readout-box bg-real">
-            <span>Surface Azimuth (γ)</span>
-            <strong id="calc-azimut">--</strong>
-            <small id="calc-azimut-nrel" style="font-size: 0.8em; opacity: 0.8; margin-top: 4px; display: block;">NREL:
-              --</small>
-          </div>
-          <div class="readout-box bg-real">
-            <span>Surface Tilt / Zenith (β)</span>
-            <strong id="calc-zenit">--</strong>
-          </div>
+          <small id="mode-status" class="mode-status-inline">Current mode: MANUAL. (CSV records ONLY when connected and actively sending
+            commands)</small>
         </div>
-        <small id="mode-status">Current mode: MANUAL. (CSV records ONLY when connected and actively sending
-          commands)</small>
       </article>
     </section>
 
-    <main class="charts-grid">
-      <section class="chart-card">
-        <div class="chart-head">
-          <h2>MOTOR X (TILT) - SETPOINT VS REAL</h2>
-          <button class="btn-expand" onclick="openModal('A')">⛶</button>
+    <section class="diagram-3d-section">
+      <article class="diagram-3d-card">
+        <div class="diagram-3d-header">
+          <div class="diagram-3d-title-wrap">
+            <h3>LIVE 3D SOLAR GEOMETRY &amp; GIMBAL ORIENTATION</h3>
+            <span id="diag3d-source-badge" class="diag3d-badge mode-sim">SPA / SETPOINT SYNC</span>
+            <span id="diag3d-sun-state" class="diag3d-badge mode-day">DAYTIME</span>
+          </div>
+          <div class="diagram-3d-actions">
+            <div class="segmented-control" title="Azimuth Notation">
+              <button type="button" id="diag3d-az-gamma" class="segmented-btn active">γ<sub>s</sub>, γ<sub>p</sub></button>
+              <button type="button" id="diag3d-az-a" class="segmented-btn">A<sub>s</sub>, A<sub>p</sub></button>
+            </div>
+            <button type="button" id="diag3d-btn-reset" class="btn btn-secondary">RESET 3D VIEW</button>
+          </div>
         </div>
-        <div class="canvas-wrap"><canvas id="canvasA"></canvas></div>
-      </section>
 
-      <section class="chart-card">
-        <div class="chart-head">
-          <h2>MOTOR Y (ROLL) - SETPOINT VS REAL</h2>
-          <button class="btn-expand" onclick="openModal('B')">⛶</button>
-        </div>
-        <div class="canvas-wrap"><canvas id="canvasB"></canvas></div>
-      </section>
+        <div class="diagram-3d-body">
+          <div class="diagram-3d-stage">
+            <div id="diag3d-svg-wrapper" class="diagram-3d-svg-wrap" title="Drag to rotate 3D camera view">
+              <svg id="diagram-3d-svg" viewBox="0 0 760 660" width="760" height="660"
+                xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+            <div class="diagram-3d-toolbar">
+              <label class="toggle-wrap diag3d-chk">
+                <input type="checkbox" id="diag3d-chk-gimbal" checked />
+                <span>Gimbal Axes (Y inf., X sup., θ<sub>p,x</sub>, θ<sub>p,y</sub>)</span>
+              </label>
+              <label class="toggle-wrap diag3d-chk">
+                <input type="checkbox" id="diag3d-chk-sun" checked />
+                <span>Sun Icon</span>
+              </label>
+              <label class="toggle-wrap diag3d-chk">
+                <input type="checkbox" id="diag3d-chk-plane" checked />
+                <span>Reference Plane</span>
+              </label>
+              <span class="diag3d-cam-info">Drag to orbit · <strong id="diag3d-cam-readout">Yaw -45° / Pitch 22°</strong></span>
+            </div>
+          </div>
 
-      <section class="chart-card">
-        <div class="chart-head">
-          <h2>SUN AZIMUTH (THEORETICAL) VS TIME</h2>
-          <button class="btn-expand" onclick="openModal('AZ')">⛶</button>
-        </div>
-        <div class="canvas-wrap"><canvas id="canvasAzimut"></canvas></div>
-      </section>
+          <aside class="diagram-3d-sidebar">
+            <div class="diag3d-readout-grid">
+              <div class="readout-box bg-theory">
+                <span>Sun Zenith (θ<sub>z,s</sub>)</span>
+                <strong id="diag3d-tzs">--</strong>
+              </div>
+              <div class="readout-box bg-theory">
+                <span>Sun Azimuth (γ<sub>s</sub> / A<sub>s</sub>)</span>
+                <strong id="diag3d-azs">--</strong>
+              </div>
+              <div class="readout-box bg-real">
+                <span>Motor X (θ<sub>P,X</sub>)</span>
+                <strong id="diag3d-px">--</strong>
+              </div>
+              <div class="readout-box bg-real">
+                <span>Motor Y (θ<sub>P,Y</sub>)</span>
+                <strong id="diag3d-py">--</strong>
+              </div>
+              <div class="readout-box bg-real">
+                <span>Panel Zenith (θ<sub>z,p</sub>)</span>
+                <strong id="diag3d-tzp">--</strong>
+              </div>
+              <div class="readout-box bg-real">
+                <span>Panel Azimuth (γ<sub>p</sub> / A<sub>p</sub>)</span>
+                <strong id="diag3d-azp">--</strong>
+              </div>
+              <div class="readout-box bg-incidencia">
+                <span>Incidence Angle (θ<sub>i</sub>)</span>
+                <strong id="diag3d-ti">--</strong>
+              </div>
+              <div class="readout-box bg-incidencia">
+                <span>Optical Factor cos(θ<sub>i</sub>)</span>
+                <strong id="diag3d-cos">--</strong>
+              </div>
+            </div>
 
-      <section class="chart-card">
-        <div class="chart-head">
-          <h2>SUN ZENITH (THEORETICAL) VS TIME</h2>
-          <button class="btn-expand" onclick="openModal('ZE')">⛶</button>
-        </div>
-        <div class="canvas-wrap"><canvas id="canvasZenit"></canvas></div>
-      </section>
+            <div class="time-controls">
+              <label class="toggle-wrap">
+                <input type="checkbox" id="cb-manual-time" />
+                <span>Test Mode (Manual Clock Dials)</span>
+              </label>
 
-      <section class="chart-card">
-        <div class="chart-head">
-          <h2>PANEL AZIMUTH - SETPOINT VS REAL</h2>
-          <button class="btn-expand" onclick="openModal('PAZ')">⛶</button>
-        </div>
-        <div class="canvas-wrap"><canvas id="canvasPanelAzimut"></canvas></div>
-      </section>
+              <div id="manual-clock-container" class="clock-locked">
+                <div class="clock-ui-wrapper">
 
-      <section class="chart-card">
-        <div class="chart-head">
-          <h2>PANEL ZENITH - SETPOINT VS REAL</h2>
-          <button class="btn-expand" onclick="openModal('PZE')">⛶</button>
-        </div>
-        <div class="canvas-wrap"><canvas id="canvasPanelZenit"></canvas></div>
-      </section>
+                  <div class="dial-container">
+                    <span class="dial-title">HOURS</span>
+                    <div class="analog-dial" id="dial-hour">
+                      <div class="dial-center"></div>
+                      <div class="hand hour-hand" id="hand-hour"></div>
+                      <div class="dial-mark mark-0">0</div>
+                      <div class="dial-mark mark-90">6</div>
+                      <div class="dial-mark mark-180">12</div>
+                      <div class="dial-mark mark-270">18</div>
+                    </div>
+                    <span class="dial-val" id="val-hour">12 h</span>
+                  </div>
 
-      <section class="chart-card" style="grid-column: 1 / -1;">
-        <div class="chart-head">
-          <h2 style="color: var(--pink);">INCIDENCE ANGLE (TRACKING ERROR)</h2>
-          <button class="btn-expand" onclick="openModal('INC')">⛶</button>
+                  <div class="dial-container">
+                    <span class="dial-title">MINUTES</span>
+                    <div class="analog-dial" id="dial-min">
+                      <div class="dial-center"></div>
+                      <div class="hand min-hand" id="hand-min"></div>
+                      <div class="dial-mark mark-0">0</div>
+                      <div class="dial-mark mark-90">15</div>
+                      <div class="dial-mark mark-180">30</div>
+                      <div class="dial-mark mark-270">45</div>
+                    </div>
+                    <span class="dial-val" id="val-min">00 m</span>
+                  </div>
+
+                  <div class="clock-settings">
+                    <input type="date" id="test-date" class="form-input" disabled />
+
+                    <div class="sim-speed-control">
+                      <span>Speed: 1s = </span>
+                      <div class="speed-stepper">
+                        <button id="btn-speed-minus" class="stepper-btn" title="Decrease speed" disabled>-</button>
+                        <span id="sim-speed-disp" class="stepper-val">8 min</span>
+                        <button id="btn-speed-plus" class="stepper-btn" title="Increase speed" disabled>+</button>
+                      </div>
+                    </div>
+
+                    <label class="toggle-wrap toggle-sim">
+                      <input type="checkbox" id="cb-time-sim" disabled />
+                      <span>ACCELERATED SIMULATION</span>
+                    </label>
+                    <small>Infinite rotation. Automatically adds or subtracts days.</small>
+                  </div>
+                </div>
+              </div>
+              <p class="time-display"><strong>Current simulation:</strong> <span id="env-time">--:--:--</span> - <span
+                  id="env-date">--/--/----</span></p>
+            </div>
+          </aside>
         </div>
-        <div class="canvas-wrap"><canvas id="canvasIncidencia"></canvas></div>
-      </section>
+
+        <div class="diag3d-vectors-box">
+          <div class="diag3d-vec-row">
+            <span>Solar Vector <b>s</b> (N, E, Z):</span>
+            <code id="diag3d-vecs">--</code>
+          </div>
+          <div class="diag3d-vec-row">
+            <span>Panel Normal <b>n</b> (N, E, Z):</span>
+            <code id="diag3d-vecn">--</code>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <main class="charts-tabs-section">
+      <div class="charts-tab-bar" role="tablist" aria-label="Historical Charts">
+        <button type="button" class="chart-tab-btn active" data-tab="motors" role="tab" aria-selected="true">
+          MOTORS (X &amp; Y)
+        </button>
+        <button type="button" class="chart-tab-btn" data-tab="sun" role="tab" aria-selected="false">
+          SUN (AZIMUTH &amp; ZENITH)
+        </button>
+        <button type="button" class="chart-tab-btn" data-tab="panel" role="tab" aria-selected="false">
+          PANEL (AZIMUTH &amp; ZENITH)
+        </button>
+        <button type="button" class="chart-tab-btn tab-inc" data-tab="incidence" role="tab" aria-selected="false">
+          INCIDENCE ERROR
+        </button>
+      </div>
+
+      <div class="charts-grid chart-tab-pane active" data-tab-pane="motors">
+        <section class="chart-card">
+          <div class="chart-head">
+            <h2>MOTOR X - SETPOINT VS REAL</h2>
+            <button class="btn-expand" onclick="openModal('A')">⛶</button>
+          </div>
+          <div class="canvas-wrap"><canvas id="canvasA"></canvas></div>
+        </section>
+
+        <section class="chart-card">
+          <div class="chart-head">
+            <h2>MOTOR Y - SETPOINT VS REAL</h2>
+            <button class="btn-expand" onclick="openModal('B')">⛶</button>
+          </div>
+          <div class="canvas-wrap"><canvas id="canvasB"></canvas></div>
+        </section>
+      </div>
+
+      <div class="charts-grid chart-tab-pane" data-tab-pane="sun">
+        <section class="chart-card">
+          <div class="chart-head">
+            <h2>SUN AZIMUTH (THEORETICAL) VS TIME</h2>
+            <button class="btn-expand" onclick="openModal('AZ')">⛶</button>
+          </div>
+          <div class="canvas-wrap"><canvas id="canvasAzimut"></canvas></div>
+        </section>
+
+        <section class="chart-card">
+          <div class="chart-head">
+            <h2>SUN ZENITH (THEORETICAL) VS TIME</h2>
+            <button class="btn-expand" onclick="openModal('ZE')">⛶</button>
+          </div>
+          <div class="canvas-wrap"><canvas id="canvasZenit"></canvas></div>
+        </section>
+      </div>
+
+      <div class="charts-grid chart-tab-pane" data-tab-pane="panel">
+        <section class="chart-card">
+          <div class="chart-head">
+            <h2>PANEL AZIMUTH - SETPOINT VS REAL</h2>
+            <button class="btn-expand" onclick="openModal('PAZ')">⛶</button>
+          </div>
+          <div class="canvas-wrap"><canvas id="canvasPanelAzimut"></canvas></div>
+        </section>
+
+        <section class="chart-card">
+          <div class="chart-head">
+            <h2>PANEL ZENITH - SETPOINT VS REAL</h2>
+            <button class="btn-expand" onclick="openModal('PZE')">⛶</button>
+          </div>
+          <div class="canvas-wrap"><canvas id="canvasPanelZenit"></canvas></div>
+        </section>
+      </div>
+
+      <div class="charts-grid charts-grid-single chart-tab-pane" data-tab-pane="incidence">
+        <section class="chart-card">
+          <div class="chart-head">
+            <h2 style="color: var(--pink);">INCIDENCE ANGLE (TRACKING ERROR)</h2>
+            <button class="btn-expand" onclick="openModal('INC')">⛶</button>
+          </div>
+          <div class="canvas-wrap"><canvas id="canvasIncidencia"></canvas></div>
+        </section>
+      </div>
     </main>
   </div>
 
@@ -383,7 +472,7 @@
     </div>
   </div>
 
-  <script src="script.js?v=14"></script>
+  <script src="script.js?v=22"></script>
 </body>
 
 </html>
