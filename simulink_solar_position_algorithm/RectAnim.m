@@ -25,16 +25,16 @@ classdef RectAnim < matlab.System
             obj.g1 = hgtransform('Parent',obj.ax);
             obj.g2 = hgtransform('Parent',obj.ax);
 
-            [F,V] = obj.readSTLMesh(fullfile(folder,'PERFIL DE ACERO INOX v6.stl'));
+            [F,V] = obj.readSTLMesh(fullfile(folder,'Support.stl'));
             RbaseCAD = [0 -1 0;1 0 0;0 0 1];
             Vbase = (mountRotation*RbaseCAD*(scale*(V-[12.7 12.7 0])).').'+Tbase(1:3,4).';
             obj.drawPart(obj.ax,F,Vbase,[0.60 0.62 0.65]);
 
-            [F,V] = obj.readSTLMesh(fullfile(folder,'Eje_1.stl'));
+            [F,V] = obj.readSTLMesh(fullfile(folder,'Axis_1.stl'));
             V1 = (T2ref(1:3,1:3).'*mountRotation*(scale*(V-[0 0 260])).').';
             obj.drawPart(obj.g1,F,V1,[0.64 0.66 0.69]);
 
-            [F,V] = obj.readSTLMesh(fullfile(folder,'Eje_2.stl'));
+            [F,V] = obj.readSTLMesh(fullfile(folder,'Axis_2.stl'));
             Rcad2 = [1 0 0;0 0 -1;0 1 0];
             V2 = (T3ref(1:3,1:3).'*mountRotation*Rcad2*(scale*(V-[-30 -80 -10])).').';
             panel = obj.drawPart(obj.g2,F,V2,[0.65 0.70 0.76]);
