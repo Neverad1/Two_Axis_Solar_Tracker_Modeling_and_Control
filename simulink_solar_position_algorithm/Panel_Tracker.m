@@ -82,7 +82,7 @@ function stl = mountSTL(ax,r,qref,folder)
     stl.g1 = hgtransform('Parent',ax);
     stl.g2 = hgtransform('Parent',ax);
 
-    [F,V] = readSTLMesh(fullfile(folder,'PERFIL DE ACERO INOX v6.stl'));
+    [F,V] = readSTLMesh(fullfile(folder,'Support.stl'));
     % Center of the 25.4 mm square tube; its upper opening is at z=0.
     % The CAD ground is at -600 mm and maps to z=0 cm.
     baseCenter = [12.7 12.7 0];
@@ -90,14 +90,14 @@ function stl = mountSTL(ax,r,qref,folder)
     Vbase = (mountRotation*RbaseCAD*(scale*(V-baseCenter)).').'+base(1:3,4).';
     stl.base = drawPart(ax,F,Vbase,[0.60 0.62 0.65]);
 
-    [F,V] = readSTLMesh(fullfile(folder,'Eje_1.stl'));
+    [F,V] = readSTLMesh(fullfile(folder,'Axis_1.stl'));
     % Rotation-hole center, also used by RectAnim.
     stl.cadPivot1 = [0 0 260];
     % Rotate the CAD reference together with the mounting base.
     V1 = (T2ref(1:3,1:3).'*mountRotation*(scale*(V-stl.cadPivot1)).').';
     stl.axis1 = drawPart(stl.g1,F,V1,[0.64 0.66 0.69]);
 
-    [F,V] = readSTLMesh(fullfile(folder,'Eje_2.stl'));
+    [F,V] = readSTLMesh(fullfile(folder,'Axis_2.stl'));
     % RectAnim uses Rx(90)*pCAD = [-30;10;-80].
     % Retain the axial coordinate of -10 mm.
     stl.cadPivot2 = [-30 -80 -10];
