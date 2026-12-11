@@ -1,6 +1,5 @@
 # Two-Axis Solar Tracker Modeling and Control
 
-Versión en español
 
 This repository provides tools for modeling, simulation, implementation, and experimental analysis of a two-axis solar tracker. It includes a linearized system model, PID tuning, panel motion and solar tracking simulations in Simulink, ESP32-based control, a web interface, and measurement analysis.
 
