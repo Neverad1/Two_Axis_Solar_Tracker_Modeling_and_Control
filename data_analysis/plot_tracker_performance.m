@@ -2,8 +2,8 @@ clc;
 clear;
 close all;
 scriptFolder = fileparts(mfilename('fullpath'));
-csvFile = fullfile(scriptFolder,'CSV','Solar_Tracker_Data_1.csv');
-outputRoot = fullfile(scriptFolder,'Figuras_Paper');
+csvFile = fullfile(scriptFolder,'datasets','Solar_Tracker_Data_1.csv');
+outputRoot = fullfile(scriptFolder,'results');
 startTime = 0; 
 endTime = duration(14,30,0); 
 exportFigures = true;
@@ -90,7 +90,13 @@ panelNormal = unitDirection(data.Panel_Azimuth_deg,data.Panel_Zenith_deg,data.La
 orientationFig = orientationPlot(sunDirection,panelNormal);
 
 if exportFigures
-    outputFolder = newCase(outputRoot);
+    outputFolder = outputRoot;
+    if ~isfolder(outputFolder)
+        [ok,message] = mkdir(outputFolder);
+        if ~ok
+            error('Could not create output directory: %s',message);
+        end
+    end
     figures = [motorFigures, azimuthFig, zenithFig, incidenceFig];
     names = [responses(:,4).', {'Azimuth_Comparison','Zenith_Comparison', ...
         'Incidence_Tracking_Error'}];
@@ -251,21 +257,3 @@ function saveOrientationFigure(fig,folder)
     print(fig,[output '.png'],'-dpng','-r600');
 end
 
-function folder = newCase(root)
-    if ~isfolder(root)
-        [ok,message] = mkdir(root);
-        if ~ok
-            error('Could not create output directory: %s',message);
-        end
-    end
-    entries = dir(root);
-    tokens = regexp({entries([entries.isdir]).name},'^P_(\d+)$','tokens','once');
-    tokens = tokens(~cellfun(@isempty,tokens));
-    numbers = cellfun(@(x) str2double(x{1}),tokens);
-    next = max([0 numbers(:).']) + 1;
-    folder = fullfile(root,sprintf('P_%d',next));
-    [ok,message] = mkdir(folder);
-    if ~ok
-        error('Could not create output directory: %s',message);
-    end
-end
